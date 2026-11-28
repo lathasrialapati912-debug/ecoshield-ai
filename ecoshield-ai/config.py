@@ -1,0 +1,34 @@
+"""Application configuration."""
+
+import os
+from pathlib import Path
+
+try:
+    import streamlit as st
+    from streamlit.errors import StreamlitSecretNotFoundError
+except ImportError:
+    st = None
+    StreamlitSecretNotFoundError = RuntimeError
+
+from dotenv import load_dotenv
+
+
+BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
+
+
+def get_setting(name: str) -> str:
+    """Return a setting from Streamlit secrets or the environment."""
+    if st is not None:
+        try:
+            value = st.secrets.get(name, "")
+            if value:
+                return str(value).strip()
+        except StreamlitSecretNotFoundError:
+            pass
+    return os.getenv(name, "").strip()
+
+
+GEMINI_API_KEY = get_setting("GEMINI_API_KEY")
+GEMINI_MODEL = get_setting("GEMINI_MODEL") or "gemini-3.8-flash"
+DATABASE_PATH = Path(os.getenv("ECOSHIELD_DATABASE_PATH", BASE_DIR / "ecoshield.db"))

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="360" viewBox="0 0 1120 360" role="img" aria-labelledby="title description">
+  <title id="title">Four simple ways to live safer in polluted air</title>
+  <desc id="description">Check the air, make a clean room, choose a safer trip, and save energy.</desc>
+  <rect width="1120" height="360" rx="28" fill="#eff8f2"/>
+  <path d="M92 174H1028" stroke="#b6d7c2" stroke-width="8" stroke-linecap="round" stroke-dasharray="2 22"/>
+  <g font-family="Arial, sans-serif" text-anchor="middle">
+    <g transform="translate(145 136)">
+      <circle r="78" fill="#fff" stroke="#c8e5d1" stroke-width="4"/>
+      <path d="M-39 16a40 40 0 0 1 78 0" fill="none" stroke="#276749" stroke-width="9" stroke-linecap="round"/>
+      <path d="M0 10l23-28" stroke="#ef9b27" stroke-width="8" stroke-linecap="round"/>
+      <circle cy="10" r="7" fill="#276749"/>
+      <text y="46" font-size="15" font-weight="700" fill="#24533b">AIR CHECK</text>
+      <text y="132" font-size="23" font-weight="700" fill="#12372a">1. Check air</text>
+      <text y="160" font-size="17" fill="#385548">Look at today’s AQI</text>
+    </g>
+    <g transform="translate(422 136)">
+      <circle r="78" fill="#fff" stroke="#c8e5d1" stroke-width="4"/>
+      <path d="M-42-3L0-39 42-3v43H-42z" fill="#e4f4e9" stroke="#276749" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M-13 40V8h26v32M-31 6h12M20 6h12" fill="none" stroke="#276749" stroke-width="6"/>
+      <path d="M-31-35h-12v18" fill="none" stroke="#ef9b27" stroke-width="6" stroke-linecap="round"/>
+      <text y="132" font-size="23" font-weight="700" fill="#12372a">2. Clean room</text>
+      <text y="160" font-size="17" fill="#385548">Keep smoke out</text>
+    </g>
+    <g transform="translate(698 136)">
+      <circle r="78" fill="#fff" stroke="#c8e5d1" stroke-width="4"/>
+      <rect x="-45" y="-28" width="90" height="58" rx="13" fill="#e4f4e9" stroke="#276749" stroke-width="7"/>
+      <path d="M-31-12h11m10 0h11m10 0h11M-25 30l-11 13m61-13 11 13" stroke="#276749" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="-24" cy="27" r="9" fill="#fff" stroke="#276749" stroke-width="5"/>
+      <circle cx="24" cy="27" r="9" fill="#fff" stroke="#276749" stroke-width="5"/>
+      <text y="132" font-size="23" font-weight="700" fill="#12372a">3. Safer trip</text>
+      <text y="160" font-size="17" fill="#385548">Share a ride if safe</text>
+    </g>
+    <g transform="translate(975 136)">
+      <circle r="78" fill="#fff" stroke="#c8e5d1" stroke-width="4"/>
+      <path d="M5-39a42 42 0 1 0 37 63A34 34 0 0 1 5-39z" fill="#e4f4e9" stroke="#276749" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M-39-37v-13m21 19v-13m-33 42h13" stroke="#ef9b27" stroke-width="6" stroke-linecap="round"/>
+      <text y="132" font-size="23" font-weight="700" fill="#12372a">4. Save energy</text>
+      <text y="160" font-size="17" fill="#385548">Switch off when done</text>
+    </g>
+  </g>
+</svg>
