@@ -1,7 +1,7 @@
 """AQI classification and health guidance."""
 
 from dataclasses import dataclass
-from typing import Optional
+from functools import lru_cache
 
 
 @dataclass(frozen=True)
@@ -12,6 +12,7 @@ class AqiResult:
     guidance: str
 
 
+@lru_cache(maxsize=501)
 def classify_aqi(aqi: int) -> AqiResult:
     """Classify AQI using the US EPA AQI 0-500 scale."""
     if not isinstance(aqi, int) or isinstance(aqi, bool):

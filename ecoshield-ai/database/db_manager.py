@@ -21,7 +21,13 @@ class CommunityStats(TypedDict):
 
 
 def get_connection(database_path: Path) -> sqlite3.Connection:
-    connection = sqlite3.connect(database_path)
+    database_path = Path(database_path)
+    database_path.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(database_path, timeout=10)
+    connection.execute("PRAGMA busy_timeout = 10000")
+    connection.execute("PRAGMA foreign_keys = ON")
+    connection.execute("PRAGMA journal_mode = WAL")
+    connection.execute("PRAGMA synchronous = NORMAL")
     connection.row_factory = sqlite3.Row
     return connection
 
@@ -48,6 +54,14 @@ def initialize_database(database_path: Path) -> None:
                 created_at TEXT NOT NULL
             )
             """
+        )
+        connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_actions_action_name "
+            "ON actions(action_name)"
+        )
+        connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_actions_created_at "
+            "ON actions(created_at)"
         )
 
 

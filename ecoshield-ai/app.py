@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import logging
 import sys
 import uuid
@@ -61,7 +62,7 @@ def configure_page() -> None:
         """
         <style>
         :root { color-scheme: light; }
-        .block-container { max-width: 1220px; padding-top: 1.4rem; }
+        .block-container { max-width: 1220px; padding-top: 1.4rem; font-size: 1rem; }
         h1, h2, h3 { color: #12372a; }
         [data-testid="stMarkdownContainer"] p {
             font-size: 1.04rem; line-height: 1.55;
@@ -80,6 +81,13 @@ def configure_page() -> None:
             transform: translateY(-3px);
             box-shadow: 0 8px 20px rgba(18, 55, 42, .12);
         }
+        .eco-card h3 { color: #12372a; }
+        .eco-card p { color: #24352d; }
+        .skip-link {
+            position: absolute; left: -999px; top: 0.5rem; z-index: 1000;
+            background: #ffffff; color: #12372a; padding: 0.7rem;
+        }
+        .skip-link:focus { left: 0.5rem; }
         .stButton > button {
             min-height: 2.8rem; border-radius: .65rem; font-weight: 650;
         }
@@ -110,11 +118,22 @@ def initialize_state() -> None:
         "impact_recorded": False,
         "community_notice": "",
         "notice": "",
+        "aqi_history": [],
     }
     for key, value in defaults.items():
         if key not in st.session_state:
             st.session_state[key] = value
-    initialize_database(DATABASE_PATH)
+    initialize_database_once(DATABASE_PATH)
+
+
+@st.cache_resource(show_spinner=False)
+def initialize_database_once(database_path: Path) -> None:
+    initialize_database(database_path)
+
+
+@st.cache_data(ttl=15, show_spinner=False)
+def cached_community_stats(database_path: str) -> dict[str, Any]:
+    return get_community_stats(Path(database_path))
 
 
 def page_header(title: str, subtitle: str) -> None:
@@ -186,9 +205,15 @@ def save_aqi(aqi_key: str, source_key: str) -> None:
         st.session_state.aqi = validate_aqi(st.session_state[aqi_key])
         source = clean_text(st.session_state[source_key], 120)
         st.session_state.aqi_source = source or "Manual entry"
-        st.session_state.aqi_updated = pd.Timestamp.now().strftime(
-            "%d %b %Y, %I:%M %p"
-        )
+        timestamp = pd.Timestamp.now()
+        st.session_state.aqi_updated = timestamp.strftime("%d %b %Y, %I:%M %p")
+        history = st.session_state.setdefault("aqi_history", [])
+        history.append({
+            "Recorded": st.session_state.aqi_updated,
+            "AQI": int(st.session_state.aqi),
+            "Source": st.session_state.aqi_source,
+        })
+        st.session_state.aqi_history = history[-20:]
         st.session_state.notice = "Air reading saved."
     except ValueError as exc:
         st.session_state.notice = str(exc)
@@ -253,6 +278,34 @@ def render_air_quality() -> None:
     )
     st.dataframe(scale, hide_index=True, width="stretch")
     st.caption("AQI colors are also described in words so color is never the only signal.")
+    history = st.session_state.get("aqi_history", [])
+    if history:
+        st.subheader("Recent readings")
+        history_frame = pd.DataFrame(history)
+        history_chart = px.line(
+            history_frame,
+            x="Recorded",
+            y="AQI",
+            markers=True,
+            title="AQI saved during this session",
+        )
+        history_chart.update_layout(height=300, margin=dict(l=12, r=12, t=48, b=24))
+        st.plotly_chart(
+            history_chart,
+            width="stretch",
+            theme=None,
+            config={"displayModeBar": False, "staticPlot": True},
+        )
+        st.dataframe(history_frame, hide_index=True, width="stretch")
+        csv_buffer = io.StringIO()
+        history_frame.to_csv(csv_buffer, index=False)
+        st.download_button(
+            "Download AQI history (CSV)",
+            csv_buffer.getvalue(),
+            file_name="ecoshield-aqi-history.csv",
+            mime="text/csv",
+            key="download_aqi_history",
+        )
 
 
 def render_assistant() -> None:
@@ -416,6 +469,7 @@ def render_impact() -> None:
                     "Estimated emissions avoided",
                     result["co2_avoided_kg"],
                 )
+                cached_community_stats.clear()
                 st.session_state.impact_recorded = True
                 st.rerun()
             except (OSError, ValueError) as exc:
@@ -426,7 +480,7 @@ def render_impact() -> None:
 def render_community() -> None:
     page_header("👥 Community", "See shared progress without showing anyone’s identity")
     register_household(DATABASE_PATH, st.session_state.participant_id)
-    stats = get_community_stats(DATABASE_PATH)
+    stats = cached_community_stats(str(DATABASE_PATH))
     metrics = st.columns(3)
     metrics[0].metric("Actions recorded", stats["total_actions"])
     metrics[1].metric("Participating households", stats["households"])
@@ -450,6 +504,7 @@ def render_community() -> None:
     if submitted:
         try:
             record_action(DATABASE_PATH, activity, "Community action", estimate)
+            cached_community_stats.clear()
             st.session_state.community_notice = (
                 "Your action was added to the anonymous total."
             )
@@ -488,9 +543,25 @@ def render_community() -> None:
 def main() -> None:
     configure_page()
     initialize_state()
+    st.markdown(
+        '<a class="skip-link" href="#main-content">Skip to main content</a>',
+        unsafe_allow_html=True,
+    )
     with st.sidebar:
         st.markdown("## 🌿 EcoShield AI")
         st.caption("Breathe Smarter · Live Greener · Stay Safer")
+        text_size = st.selectbox(
+            "Reading text size",
+            ["Standard", "Large", "Extra large"],
+            index=0,
+            help="Changes the size of the page's main text.",
+        )
+        size_px = {"Standard": "16px", "Large": "18px", "Extra large": "20px"}[text_size]
+        st.markdown(
+            f"<style>.block-container {{font-size: {size_px};}}"
+            f"[data-testid='stMarkdownContainer'] p {{font-size: 1.04em !important;}}</style>",
+            unsafe_allow_html=True,
+        )
         selected_page = st.radio(
             "Choose a page",
             NAVIGATION,
@@ -501,6 +572,7 @@ def main() -> None:
         if not GEMINI_API_KEY:
             st.caption("Offline answers are ready.")
 
+    st.markdown('<div id="main-content"></div>', unsafe_allow_html=True)
     page = selected_page.split(" ", 1)[1]
     pages = {
         "Home": render_home,

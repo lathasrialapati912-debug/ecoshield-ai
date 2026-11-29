@@ -1,9 +1,11 @@
 """Sustainable alternative recommendations."""
 
+from functools import lru_cache
 from typing import Dict, List
 
 
-def find_green_alternatives(choices: List[str]) -> List[Dict[str, str]]:
+@lru_cache(maxsize=256)
+def _find_green_alternatives(choices: tuple[str, ...]) -> tuple[Dict[str, str], ...]:
     alternatives = {
         "Private vehicle": {
             "alternative": "Public transport or carpool",
@@ -31,8 +33,15 @@ def find_green_alternatives(choices: List[str]) -> List[Dict[str, str]]:
             "limitation": "Ventilate only when outdoor air is suitable.",
         },
     }
-    return [
+    return tuple(
         {"current": choice, **alternatives[choice]}
         for choice in choices
         if choice in alternatives
-    ]
+    )
+
+
+def find_green_alternatives(choices: List[str]) -> List[Dict[str, str]]:
+    """Return alternatives as a defensive list of dictionaries."""
+    if not isinstance(choices, list):
+        raise ValueError("Choices must be a list.")
+    return [dict(item) for item in _find_green_alternatives(tuple(choices))]

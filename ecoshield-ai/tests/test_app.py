@@ -37,6 +37,8 @@ def test_primary_pages_and_actions_work(tmp_path, monkeypatch):
     _button(app, "save_home_aqi").click().run(timeout=20)
     assert app.session_state["aqi"] == 165
     assert app.session_state["aqi_source"] == "Local notice"
+    assert len(app.session_state["aqi_history"]) == 1
+    assert app.session_state["aqi_history"][0]["AQI"] == 165
 
     app = _navigate(app, "🌫️ Air Quality")
     next(widget for widget in app.number_input if widget.key == "aqi_input").set_value(205)
