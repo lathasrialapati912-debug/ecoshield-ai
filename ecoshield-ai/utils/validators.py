@@ -7,6 +7,8 @@ def clean_text(value: str, max_length: int = 500) -> str:
     """Trim text, reject control characters, and enforce a length limit."""
     if not isinstance(value, str):
         raise ValueError("Input must be text.")
+    if isinstance(max_length, bool) or not isinstance(max_length, int) or max_length < 1:
+        raise ValueError("Maximum length must be a positive whole number.")
     cleaned = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", value).strip()
     if len(cleaned) > max_length:
         raise ValueError(f"Input must be {max_length} characters or fewer.")

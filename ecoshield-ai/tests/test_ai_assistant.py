@@ -22,9 +22,7 @@ def test_fallback_exercise_answer():
 
 @patch("google.genai.Client")
 def test_ai_api_error_uses_fallback(mock_client):
-    mock_client.return_value.models.generate_content.side_effect = RuntimeError(
-        "API unavailable"
-    )
+    mock_client.return_value.models.generate_content.side_effect = RuntimeError("API unavailable")
     answer = GeminiAssistant("test-key").ask("How can I protect my family?")
     assert "offline guidance" in answer.lower()
     assert "smog" in answer.lower() or "AQI" in answer
@@ -47,5 +45,18 @@ def test_ai_success_returns_model_text(mock_client):
 @patch("google.genai.Client")
 def test_blank_ai_response_uses_labeled_offline_answer(mock_client):
     mock_client.return_value.models.generate_content.return_value.text = ""
+    answer = GeminiAssistant("test-key").ask("What should I do?")
+    assert "offline guidance" in answer.lower()
+
+
+@pytest.mark.parametrize("timeout", [0, 61, 1.5, True])
+def test_ai_rejects_invalid_timeout(timeout):
+    with pytest.raises(ValueError):
+        GeminiAssistant("test-key", timeout=timeout)
+
+
+@patch("google.genai.Client")
+def test_malformed_ai_response_text_is_safe(mock_client):
+    mock_client.return_value.models.generate_content.return_value.text = 42
     answer = GeminiAssistant("test-key").ask("What should I do?")
     assert "offline guidance" in answer.lower()

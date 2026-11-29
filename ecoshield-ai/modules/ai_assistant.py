@@ -6,15 +6,24 @@ from functools import lru_cache
 from utils.validators import clean_text
 
 LOGGER = logging.getLogger(__name__)
+DEFAULT_API_TIMEOUT_SECONDS = 20
+MAX_API_TIMEOUT_SECONDS = 60
 
 
 class GeminiAssistant:
     """Small wrapper around Gemini API calls."""
 
-    def __init__(self, api_key: str = "", model_name: str = "gemini-3.8-flash",
-                 timeout: int = 20) -> None:
+    def __init__(
+        self, api_key: str = "", model_name: str = "gemini-3.8-flash", timeout: int = 20
+    ) -> None:
         self.api_key = api_key
-        self.model_name = model_name
+        self.model_name = clean_text(model_name, 100)
+        if (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, int)
+            or not 1 <= timeout <= MAX_API_TIMEOUT_SECONDS
+        ):
+            raise ValueError("API timeout must be between 1 and 60 seconds.")
         self.timeout = timeout
 
     def ask(self, question: str, location: str = "", lifestyle: str = "") -> str:

@@ -6,10 +6,18 @@ from modules.air_quality import classify_aqi
 @pytest.mark.parametrize(
     ("aqi", "category"),
     [
-        (0, "Good"), (50, "Good"), (51, "Moderate"), (100, "Moderate"),
-        (101, "Unhealthy for Sensitive Groups"), (150, "Unhealthy for Sensitive Groups"),
-        (151, "Unhealthy"), (200, "Unhealthy"), (201, "Very Unhealthy"),
-        (300, "Very Unhealthy"), (301, "Hazardous"), (500, "Hazardous"),
+        (0, "Good"),
+        (50, "Good"),
+        (51, "Moderate"),
+        (100, "Moderate"),
+        (101, "Unhealthy for Sensitive Groups"),
+        (150, "Unhealthy for Sensitive Groups"),
+        (151, "Unhealthy"),
+        (200, "Unhealthy"),
+        (201, "Very Unhealthy"),
+        (300, "Very Unhealthy"),
+        (301, "Hazardous"),
+        (500, "Hazardous"),
     ],
 )
 def test_aqi_boundaries(aqi, category):

@@ -28,3 +28,9 @@ def test_find_green_alternatives_defensive_copy():
 def test_find_green_alternatives_rejects_non_list():
     with pytest.raises(ValueError):
         find_green_alternatives(("Private vehicle",))
+
+
+def test_green_alternatives_include_impact_and_limitation():
+    suggestion = find_green_alternatives(["Private vehicle"])[0]
+    assert suggestion["impact"]
+    assert suggestion["limitation"]

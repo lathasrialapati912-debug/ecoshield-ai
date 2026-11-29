@@ -20,10 +20,14 @@ def test_indoor_rejects_invalid_aqi(aqi):
 
 
 def test_indoor_recommendations_cover_household_conditions():
-    tips = indoor_recommendations(
-        100, ["HEPA purifier", "Children", "Elderly or sensitive people"]
-    )
+    tips = indoor_recommendations(100, ["HEPA purifier", "Children", "Elderly or sensitive people"])
     actions = [tip["action"] for tip in tips]
     assert any("HEPA purifier" in action for action in actions)
     assert any("children" in action.lower() for action in actions)
     assert any("cleaner-air room" in action for action in actions)
+
+
+def test_indoor_recommendations_explain_impact_and_limitations():
+    tips = indoor_recommendations(151, ["HEPA purifier"])
+    assert all(tip["impact"] for tip in tips)
+    assert all(tip["limitation"] for tip in tips)

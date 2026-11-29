@@ -1,17 +1,30 @@
 """Transparent estimated impact calculations."""
 
 import math
-from typing import Dict
+from typing import TypedDict
+
+PETROL_KG_CO2_PER_KM = 0.192
+GRID_KG_CO2_PER_KWH = 0.82
+SUSTAINABLE_ACTION_KG_CO2 = 0.5
 
 
-def calculate_impact(distance_km: float, trips_avoided: int,
-                     sustainable_actions: int, energy_kwh_saved: float,
-                     weeks: int = 1) -> Dict[str, float]:
-    """Calculate clearly labeled estimates, not measured AQI improvement."""
+class ImpactResult(TypedDict):
+    co2_avoided_kg: float
+    vehicle_trips_avoided: float
+    sustainable_actions: float
+    energy_savings_kwh: float
+
+
+def calculate_impact(
+    distance_km: float,
+    trips_avoided: int,
+    sustainable_actions: int,
+    energy_kwh_saved: float,
+    weeks: int = 1,
+) -> ImpactResult:
+    """Calculate clearly labeled emission estimates, not measured AQI improvement."""
     if any(
-        isinstance(value, bool)
-        or not isinstance(value, (int, float))
-        or not math.isfinite(value)
+        isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
         for value in (distance_km, energy_kwh_saved)
     ):
         raise ValueError("Distance and energy values must be finite numbers.")
@@ -27,11 +40,9 @@ def calculate_impact(distance_km: float, trips_avoided: int,
     if weeks < 1:
         raise ValueError("Weeks must be at least 1.")
 
-    petrol_factor = 0.192  # estimated kg CO2 per vehicle-km
-    grid_factor = 0.82  # estimated kg CO2 per kWh; regional factors vary
-    avoided_trips_co2 = trips_avoided * distance_km * petrol_factor
-    action_co2 = sustainable_actions * 0.5
-    energy_co2 = energy_kwh_saved * grid_factor
+    avoided_trips_co2 = trips_avoided * distance_km * PETROL_KG_CO2_PER_KM
+    action_co2 = sustainable_actions * SUSTAINABLE_ACTION_KG_CO2
+    energy_co2 = energy_kwh_saved * GRID_KG_CO2_PER_KWH
     weekly_co2 = avoided_trips_co2 + action_co2 + energy_co2
     return {
         "co2_avoided_kg": round(weekly_co2 * weeks, 2),

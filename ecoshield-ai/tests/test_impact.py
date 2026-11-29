@@ -19,10 +19,18 @@ def test_impact_period():
 
 @pytest.mark.parametrize(
     ("distance", "trips", "actions", "energy", "weeks"),
-    [(-1, 1, 1, 1, 1), (1, -1, 1, 1, 1), (1, 1, -1, 1, 1),
-     (1, 1, 1, -1, 1), (1, 1, 1, 1, 0), (float("nan"), 1, 1, 1, 1),
-     (float("inf"), 1, 1, 1, 1), (1, 1, 1, float("nan"), 1),
-     (1, 1.5, 1, 1, 1), (1, 1, 1, 1, 1.5)],
+    [
+        (-1, 1, 1, 1, 1),
+        (1, -1, 1, 1, 1),
+        (1, 1, -1, 1, 1),
+        (1, 1, 1, -1, 1),
+        (1, 1, 1, 1, 0),
+        (float("nan"), 1, 1, 1, 1),
+        (float("inf"), 1, 1, 1, 1),
+        (1, 1, 1, float("nan"), 1),
+        (1, 1.5, 1, 1, 1),
+        (1, 1, 1, 1, 1.5),
+    ],
 )
 def test_invalid_impact(distance, trips, actions, energy, weeks):
     with pytest.raises(ValueError):

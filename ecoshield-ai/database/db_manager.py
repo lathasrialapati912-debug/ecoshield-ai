@@ -1,11 +1,14 @@
 """SQLite storage for anonymized community progress."""
 
-import sqlite3
 import math
+import sqlite3
+from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, TypedDict
+from typing import TypedDict
 
 from utils.validators import clean_text
+
+MAX_ESTIMATE_KG_CO2 = 1_000_000.0
 
 
 class PopularAction(TypedDict):
@@ -17,7 +20,7 @@ class CommunityStats(TypedDict):
     total_actions: int
     households: int
     estimated_co2_kg: float
-    popular: List[PopularAction]
+    popular: list[PopularAction]
 
 
 def get_connection(database_path: Path) -> sqlite3.Connection:
@@ -56,19 +59,16 @@ def initialize_database(database_path: Path) -> None:
             """
         )
         connection.execute(
-            "CREATE INDEX IF NOT EXISTS idx_actions_action_name "
-            "ON actions(action_name)"
+            "CREATE INDEX IF NOT EXISTS idx_actions_action_name ON actions(action_name)"
         )
         connection.execute(
-            "CREATE INDEX IF NOT EXISTS idx_actions_created_at "
-            "ON actions(created_at)"
+            "CREATE INDEX IF NOT EXISTS idx_actions_created_at ON actions(created_at)"
         )
 
 
-def record_action(database_path: Path, action_name: str, category: str,
-                  estimated_kg_co2: float) -> int:
-    from datetime import datetime
-
+def record_action(
+    database_path: Path, action_name: str, category: str, estimated_kg_co2: float
+) -> int:
     action_name = clean_text(action_name, 120)
     category = clean_text(category, 60)
     if not action_name or not category:
@@ -80,19 +80,23 @@ def record_action(database_path: Path, action_name: str, category: str,
         or estimated_kg_co2 < 0
     ):
         raise ValueError("Estimated emissions must be a finite, non-negative number.")
+    if estimated_kg_co2 > MAX_ESTIMATE_KG_CO2:
+        raise ValueError("Estimated emissions exceed the supported maximum.")
     with get_connection(database_path) as connection:
         cursor = connection.execute(
             "INSERT INTO actions (action_name, category, estimated_kg_co2, created_at) "
             "VALUES (?, ?, ?, ?)",
-            (action_name.strip(), category.strip(), float(estimated_kg_co2),
-             datetime.now().isoformat(timespec="minutes")),
+            (
+                action_name.strip(),
+                category.strip(),
+                float(estimated_kg_co2),
+                datetime.now().isoformat(timespec="minutes"),
+            ),
         )
         return int(cursor.lastrowid)
 
 
 def register_household(database_path: Path, participant_id: str) -> bool:
-    from datetime import datetime
-
     participant_id = clean_text(participant_id, 100)
     if not participant_id:
         raise ValueError("Participant identifier is required.")

@@ -28,3 +28,9 @@ def test_clean_text_too_long():
 
 def test_clean_text_empty_is_allowed_for_optional_fields():
     assert clean_text("  ") == ""
+
+
+@pytest.mark.parametrize("max_length", [0, -1, 1.5, True])
+def test_clean_text_rejects_invalid_max_length(max_length):
+    with pytest.raises(ValueError):
+        clean_text("text", max_length)

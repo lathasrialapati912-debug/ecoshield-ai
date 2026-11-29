@@ -3,10 +3,10 @@ import math
 import pytest
 
 from database.db_manager import (
-    initialize_database,
-    register_household,
-    record_action,
     get_community_stats,
+    initialize_database,
+    record_action,
+    register_household,
 )
 
 
@@ -35,9 +35,7 @@ def test_database_empty(tmp_path):
     assert stats["popular"] == []
 
 
-@pytest.mark.parametrize(
-    "amount", [-1, math.nan, math.inf, -math.inf, "unknown", True]
-)
+@pytest.mark.parametrize("amount", [-1, math.nan, math.inf, -math.inf, "unknown", True])
 def test_database_rejects_invalid_estimates(tmp_path, amount):
     database = tmp_path / "invalid.db"
     initialize_database(database)
@@ -57,3 +55,10 @@ def test_database_keeps_sql_like_input_as_data(tmp_path):
     initialize_database(database)
     record_action(database, "'); DROP TABLE actions; --", "Test", 0)
     assert get_community_stats(database)["total_actions"] == 1
+
+
+def test_database_rejects_unreasonable_estimate(tmp_path):
+    database = tmp_path / "large-estimate.db"
+    initialize_database(database)
+    with pytest.raises(ValueError):
+        record_action(database, "Action", "Test", 1_000_001)

@@ -7,7 +7,6 @@ from streamlit.testing.v1 import AppTest
 import config
 from database.db_manager import get_community_stats
 
-
 APP_PATH = Path(__file__).resolve().parents[1] / "app.py"
 
 
@@ -32,7 +31,9 @@ def test_primary_pages_and_actions_work(tmp_path, monkeypatch):
     assert not app.exception
 
     next(widget for widget in app.number_input if widget.key == "aqi_input").set_value(165)
-    next(widget for widget in app.text_input if widget.key == "aqi_source_input").set_value("Local notice")
+    next(widget for widget in app.text_input if widget.key == "aqi_source_input").set_value(
+        "Local notice"
+    )
     app.run(timeout=20)
     _button(app, "save_home_aqi").click().run(timeout=20)
     assert app.session_state["aqi"] == 165
@@ -58,7 +59,9 @@ def test_primary_pages_and_actions_work(tmp_path, monkeypatch):
 
     app = _navigate(app, "🗓️ Daily Routine")
     next(widget for widget in app.text_input if widget.key == "routine_location").set_value("Delhi")
-    next(widget for widget in app.text_input if widget.key == "routine_occupation").set_value("Teacher")
+    next(widget for widget in app.text_input if widget.key == "routine_occupation").set_value(
+        "Teacher"
+    )
     app.form_submit_button[0].click().run(timeout=20)
     assert len(app.session_state["routine"]) == 6
 

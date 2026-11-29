@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import io
 import logging
-import sys
 import uuid
 from pathlib import Path
 from typing import Any
@@ -12,10 +11,6 @@ from typing import Any
 import pandas as pd
 import plotly.express as px
 import streamlit as st
-
-BASE_DIR = Path(__file__).resolve().parent
-if str(BASE_DIR) not in sys.path:
-    sys.path.insert(0, str(BASE_DIR))
 
 from config import DATABASE_PATH, GEMINI_API_KEY, GEMINI_MODEL
 from database.db_manager import (
@@ -32,7 +27,7 @@ from modules.indoor_air import indoor_recommendations
 from modules.routine_planner import generate_daily_routine
 from utils.validators import clean_text, validate_aqi
 
-
+BASE_DIR = Path(__file__).resolve().parent
 LOGGER = logging.getLogger(__name__)
 EXAMPLE_QUESTIONS = (
     "How can I protect my family during severe smog?",
@@ -146,12 +141,8 @@ def answer_question(question: str, location: str, lifestyle: str) -> None:
     question = clean_text(question, 1500)
     if not question:
         raise ValueError("Type a question or choose an example.")
-    answer = GeminiAssistant(GEMINI_API_KEY, GEMINI_MODEL).ask(
-        question, location, lifestyle
-    )
-    st.session_state.chat_history.extend(
-        [("You", question), ("EcoShield AI", answer)]
-    )
+    answer = GeminiAssistant(GEMINI_API_KEY, GEMINI_MODEL).ask(question, location, lifestyle)
+    st.session_state.chat_history.extend([("You", question), ("EcoShield AI", answer)])
 
 
 def render_home() -> None:
@@ -182,7 +173,7 @@ def render_home() -> None:
     ]
     for row in range(0, len(destinations), 2):
         left, right = st.columns(2)
-        for column, item in zip((left, right), destinations[row:row + 2]):
+        for column, item in zip((left, right), destinations[row : row + 2], strict=False):
             icon, title, description = item
             with column:
                 st.markdown(
@@ -208,11 +199,13 @@ def save_aqi(aqi_key: str, source_key: str) -> None:
         timestamp = pd.Timestamp.now()
         st.session_state.aqi_updated = timestamp.strftime("%d %b %Y, %I:%M %p")
         history = st.session_state.setdefault("aqi_history", [])
-        history.append({
-            "Recorded": st.session_state.aqi_updated,
-            "AQI": int(st.session_state.aqi),
-            "Source": st.session_state.aqi_source,
-        })
+        history.append(
+            {
+                "Recorded": st.session_state.aqi_updated,
+                "AQI": int(st.session_state.aqi),
+                "Source": st.session_state.aqi_source,
+            }
+        )
         st.session_state.aqi_history = history[-20:]
         st.session_state.notice = "Air reading saved."
     except ValueError as exc:
@@ -245,10 +238,7 @@ def render_air_quality() -> None:
     with st.container(border=True):
         st.metric("Saved AQI · US EPA scale", int(st.session_state.aqi), result.category)
         st.markdown(f"### What to do: {result.guidance}")
-        st.caption(
-            f"Source: {st.session_state.aqi_source} · "
-            f"Saved: {st.session_state.aqi_updated}"
-        )
+        st.caption(f"Source: {st.session_state.aqi_source} · Saved: {st.session_state.aqi_updated}")
     st.subheader("AQI levels")
     scale = pd.DataFrame(
         [
@@ -323,9 +313,7 @@ def render_assistant() -> None:
     st.markdown("**Tap a question to get an answer:**")
     columns = st.columns(len(EXAMPLE_QUESTIONS))
     for index, question in enumerate(EXAMPLE_QUESTIONS):
-        if columns[index].button(
-            question, key=f"example_question_{index}", width="stretch"
-        ):
+        if columns[index].button(question, key=f"example_question_{index}", width="stretch"):
             try:
                 answer_question(question, location, lifestyle)
             except ValueError as exc:
@@ -342,9 +330,7 @@ def render_assistant() -> None:
         except ValueError as exc:
             st.error(str(exc))
         st.rerun()
-    if st.session_state.chat_history and st.button(
-        "Clear conversation", key="clear_conversation"
-    ):
+    if st.session_state.chat_history and st.button("Clear conversation", key="clear_conversation"):
         st.session_state.chat_history.clear()
         st.rerun()
 
@@ -371,8 +357,14 @@ def render_routine() -> None:
     if submitted:
         try:
             routine = generate_daily_routine(
-                location, occupation, transport, outdoor, household,
-                lifestyle, budget, int(st.session_state.aqi),
+                location,
+                occupation,
+                transport,
+                outdoor,
+                household,
+                lifestyle,
+                budget,
+                int(st.session_state.aqi),
             )
             st.session_state.routine = routine
         except ValueError as exc:
@@ -403,6 +395,8 @@ def render_indoor_air() -> None:
                 st.markdown(f"### {number}. {tip['action']}")
                 st.write(f"**Why:** {tip['reason']}")
                 st.write(f"**Benefit:** {tip['benefit']}")
+                st.write(f"**Expected impact:** {tip['impact']}")
+                st.caption(f"Limitation: {tip['limitation']}")
     except ValueError as exc:
         st.error(str(exc))
 
@@ -411,8 +405,13 @@ def render_alternatives() -> None:
     page_header("🌱 Greener Choices", "Pick what you do now to see a practical alternative")
     choices = st.multiselect(
         "Which of these do you do?",
-        ["Private vehicle", "Short car trips", "Old inefficient appliance",
-         "Disposable items", "Incense or candle use"],
+        [
+            "Private vehicle",
+            "Short car trips",
+            "Old inefficient appliance",
+            "Disposable items",
+            "Incense or candle use",
+        ],
         help="Select one or more. Suggestions appear below.",
     )
     suggestions = find_green_alternatives(choices)
@@ -422,6 +421,7 @@ def render_alternatives() -> None:
         with st.container(border=True):
             st.markdown(f"### {suggestion['current']} → {suggestion['alternative']}")
             st.write(f"**Possible benefit:** {suggestion['benefit']}")
+            st.write(f"**Expected impact:** {suggestion['impact']}")
             st.write(f"**Keep in mind:** {suggestion['limitation']}")
 
 
@@ -493,11 +493,19 @@ def render_community() -> None:
     with st.form("community_action_form"):
         activity = st.selectbox(
             "What did you do?",
-            ["Used public transport", "Shared a car trip", "Walked or cycled safely",
-             "Saved household energy", "Reduced indoor smoke"],
+            [
+                "Used public transport",
+                "Shared a car trip",
+                "Walked or cycled safely",
+                "Saved household energy",
+                "Reduced indoor smoke",
+            ],
         )
         estimate = st.number_input(
-            "Estimated CO₂ avoided (kg, optional)", 0.0, 10000.0, 0.0,
+            "Estimated CO₂ avoided (kg, optional)",
+            0.0,
+            10000.0,
+            0.0,
             help="Leave at 0 if you do not know. It is an estimate, not a measurement.",
         )
         submitted = st.form_submit_button("Add my action anonymously", type="primary")
@@ -505,9 +513,7 @@ def render_community() -> None:
         try:
             record_action(DATABASE_PATH, activity, "Community action", estimate)
             cached_community_stats.clear()
-            st.session_state.community_notice = (
-                "Your action was added to the anonymous total."
-            )
+            st.session_state.community_notice = "Your action was added to the anonymous total."
             st.rerun()
         except (OSError, ValueError) as exc:
             LOGGER.exception("Unable to record community action")
@@ -572,7 +578,10 @@ def main() -> None:
         if not GEMINI_API_KEY:
             st.caption("Offline answers are ready.")
 
-    st.markdown('<div id="main-content"></div>', unsafe_allow_html=True)
+    st.markdown(
+        '<main id="main-content" aria-label="EcoShield AI page content"></main>',
+        unsafe_allow_html=True,
+    )
     page = selected_page.split(" ", 1)[1]
     pages = {
         "Home": render_home,
